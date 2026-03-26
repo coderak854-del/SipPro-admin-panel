@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available for sale.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the product" },
+        "price": { "type": "number", "description": "Price of the product" },
+        "discount": { "type": "number", "description": "Discount percentage" },
+        "category": { "type": "string", "description": "Category ID or name" },
+        "images": { "type": "array", "items": { "type": "string" }, "description": "List of image URLs" },
+        "description": { "type": "string", "description": "Full product description" },
+        "stock": { "type": "integer", "description": "Available stock quantity" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "price", "category", "images", "stock", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A product category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the category" },
+        "icon": { "type": "string", "description": "Icon URL for the category" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "icon", "createdAt"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "A promotional banner for the home screen.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Banner title" },
+        "subtitle": { "type": "string", "description": "Banner subtitle" },
+        "image": { "type": "string", "description": "Banner image URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["title", "image", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the user who placed the order" },
+        "userName": { "type": "string", "description": "Name of the user" },
+        "userAddress": { "type": "string", "description": "Shipping address" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "total": { "type": "number", "description": "Total order amount" },
+        "status": { "type": "string", "enum": ["pending", "processing", "shipped", "delivered", "cancelled"], "description": "Current order status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["userId", "items", "total", "status", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A registered user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role", "createdAt"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Application settings.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "bannerAutoRotation": { "type": "boolean" },
+        "deliveryCharges": { "type": "number" },
+        "discountSettings": { "type": "string" }
+      }
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "A discount coupon.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Coupon code" },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"], "description": "Type of discount" },
+        "discountValue": { "type": "number", "description": "Value of the discount" },
+        "minOrderAmount": { "type": "number", "description": "Minimum order amount to apply the coupon" },
+        "expiryDate": { "type": "string", "format": "date-time", "description": "Expiry date" },
+        "isActive": { "type": "boolean", "description": "Whether the coupon is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["code", "discountType", "discountValue", "expiryDate", "isActive", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A product review.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "ID of the product being reviewed" },
+        "productName": { "type": "string", "description": "Name of the product" },
+        "productImage": { "type": "string", "description": "Image URL of the product" },
+        "userId": { "type": "string", "description": "ID of the user who wrote the review" },
+        "userName": { "type": "string", "description": "Name of the user" },
+        "rating": { "type": "number", "description": "Rating from 1 to 5" },
+        "comment": { "type": "string", "description": "Review comment" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["productId", "productName", "productImage", "userId", "userName", "rating", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "products": { "schema": "Product", "description": "Collection of products" },
+    "categories": { "schema": "Category", "description": "Collection of categories" },
+    "banners": { "schema": "Banner", "description": "Collection of banners" },
+    "all_orders": { "schema": "Order", "description": "Collection of orders" },
+    "users": { "schema": "User", "description": "Collection of users" },
+    "settings": { "schema": "Settings", "description": "App settings document" },
+    "coupons": { "schema": "Coupon", "description": "Collection of coupons" },
+    "reviews": { "schema": "Review", "description": "Collection of reviews" }
+  }
+}

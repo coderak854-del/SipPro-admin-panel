@@ -1,0 +1,5 @@
+{
+  "name": "E-Commerce Admin Panel",
+  "description": "A comprehensive admin panel for managing products, categories, banners, orders, and users with real-time Firebase integration.",
+  "requestFramePermissions": []
+}

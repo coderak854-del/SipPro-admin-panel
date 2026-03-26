@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products
+    // Fields: name (string), price (number), discount (number), category (string), 
+    //         images (list), description (string), stock (int), createdAt (timestamp)
+    //
+    // Collection: categories
+    // Fields: name (string), icon (string), createdAt (timestamp)
+    //
+    // Collection: banners
+    // Fields: title (string), subtitle (string), image (string), createdAt (timestamp)
+    //
+    // Collection: all_orders
+    // Fields: userId (string), userName (string), userAddress (string), items (list), 
+    //         total (number), status (string), createdAt (timestamp)
+    //
+    // Collection: users
+    // Fields: name (string), email (string), phone (string), role (string), createdAt (timestamp)
+    //
+    // Collection: settings
+    // Fields: appName (string), bannerAutoRotation (bool), deliveryCharges (number), discountSettings (string)
+    //
+    // Collection: coupons
+    // Fields: code (string), discountType (string), discountValue (number), 
+    //         minOrderAmount (number), expiryDate (string), isActive (bool), createdAt (timestamp)
+    //
+    // Collection: reviews
+    // Fields: productId (string), userId (string), userName (string), 
+    //         rating (number), comment (string), createdAt (timestamp)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "akashsingh5225a@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    function isValidNumber(val, min, max) {
+      return val is number && val >= min && val <= max;
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'price', 'category', 'images', 'stock', 'createdAt']) &&
+             isValidString(data.name, 1, 100) &&
+             data.price is number && data.price >= 0 &&
+             data.images is list && data.images.size() > 0 &&
+             data.stock is number && data.stock >= 0 &&
+             (!('discount' in data) || (data.discount is number && data.discount >= 0)) &&
+             (!('description' in data) || (data.description is string));
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'icon', 'createdAt']) &&
+             isValidString(data.name, 1, 50) &&
+             isValidUrl(data.icon);
+    }
+
+    function isValidBanner(data) {
+      return data.keys().hasAll(['title', 'image', 'createdAt']) &&
+             isValidString(data.title, 1, 100) &&
+             isValidUrl(data.image) &&
+             (!('subtitle' in data) || (data.subtitle is string));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'userName', 'userAddress', 'items', 'total', 'status', 'createdAt']) &&
+             data.userId is string &&
+             data.items is list && data.items.size() > 0 &&
+             data.total is number && data.total >= 0 &&
+             data.status in ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'createdAt']) &&
+             isValidString(data.name, 1, 100) &&
+             isValidString(data.email, 5, 100) &&
+             data.role in ['admin', 'user'];
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['appName', 'bannerAutoRotation', 'deliveryCharges', 'discountSettings']) &&
+             isValidString(data.appName, 1, 100) &&
+             data.bannerAutoRotation is bool &&
+             data.deliveryCharges is number &&
+             data.discountSettings is string;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['code', 'discountType', 'discountValue', 'expiryDate', 'isActive', 'createdAt']) &&
+             isValidString(data.code, 1, 20) &&
+             data.discountType in ['percentage', 'fixed'] &&
+             data.discountValue is number && data.discountValue > 0 &&
+             data.expiryDate is string &&
+             data.isActive is bool;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['productId', 'userId', 'userName', 'rating', 'comment', 'createdAt']) &&
+             data.productId is string &&
+             data.userId is string &&
+             data.userName is string &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             isValidString(data.comment, 1, 1000);
+    }
+
+    // ===============================================================
+    // Match Rules
+    // ===============================================================
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if true; // Publicly readable for user app
+      allow write: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidCategory(request.resource.data);
+    }
+
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidBanner(request.resource.data);
+    }
+
+    match /all_orders/{orderId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidOrder(request.resource.data);
+      allow update: if isAdmin(); // Only admin can update status
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || isOwner(userId);
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role && isValidUser(request.resource.data));
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidCoupon(request.resource.data);
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidReview(request.resource.data);
+      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+  }
+}
